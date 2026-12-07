@@ -3,7 +3,7 @@
 mod.id = "butterfly-api"
 mod.name = "Butterfly API"
 mod.group = "moth.butterflyapi"
-mod.version = "1.4.0"
+mod.version = "1.4.1"
 loomx.loom_version = "1.17.21"
 
 ["1.21.1"]

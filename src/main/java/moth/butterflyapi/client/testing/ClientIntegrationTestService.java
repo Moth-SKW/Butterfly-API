@@ -8,6 +8,7 @@ import moth.butterflyapi.client.particle.ClientParticles;
 import moth.butterflyapi.client.text.ClientTexts;
 import moth.butterflyapi.outline.EntityOutline;
 import moth.butterflyapi.outline.ItemOutlineTarget;
+import moth.butterflyapi.outline.OutlinePlacement;
 import moth.butterflyapi.outline.OutlineStyle;
 import moth.butterflyapi.testing.IntegrationTestService;
 import moth.butterflyapi.testing.network.IntegrationTestRunS2CPacket;
@@ -53,6 +54,11 @@ public final class ClientIntegrationTestService {
         ClientOutlines.setAll(
                 List.of(anchor.offset(1, 0, 0), anchor.offset(0, 0, 1), anchor.offset(1, 0, 1)),
                 style -> style.color("#FFD166")
+        );
+        ClientItemOutlines.set(
+                IntegrationTestService.integrationProbeItem(),
+                ItemOutlineTarget.GUI,
+                OutlineStyle.builder("#F72585").placement(OutlinePlacement.INSIDE).build()
         );
         if (client.player != null) {
             ClientOutlines.set(client.player, EntityOutline.builder()

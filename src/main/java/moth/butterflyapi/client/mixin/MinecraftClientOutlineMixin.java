@@ -20,13 +20,11 @@ public abstract class MinecraftClientOutlineMixin {
             Entity entity,
             CallbackInfoReturnable<Boolean> cir
     ) {
-//? if <1.21.11 {
-/*
         Minecraft client = Minecraft.getInstance();
         if (entity == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) {
+            cir.setReturnValue(false);
             return;
         }
-*///?}
         if (!cir.getReturnValueZ() && ClientOutlineManager.resolve(entity) != null) {
             cir.setReturnValue(true);
         }

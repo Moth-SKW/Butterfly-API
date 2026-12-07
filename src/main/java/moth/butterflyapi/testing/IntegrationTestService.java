@@ -45,6 +45,10 @@ public final class IntegrationTestService {
         return FabricLoader.getInstance().isDevelopmentEnvironment();
     }
 
+    public static Item integrationProbeItem() {
+        return Objects.requireNonNull(probeItem, "integration probe");
+    }
+
     public static synchronized void initialize() {
         if (!enabled() || initialized) {
             return;

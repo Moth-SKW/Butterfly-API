@@ -87,19 +87,28 @@ float outputAlpha(float value, bool custom) {
     return custom ? min(value, 253.0 / 255.0) : value;
 }
 
-bool hasInteriorPastOutline(ivec2 pixel, ivec2 boundaryPixel, float radius, bool blocks) {
-    int stepSize = int(ceil(radius)) + 1;
+bool hasInteriorAt(sampler2D fieldSampler, ivec2 pixel, float radius, bool blocks) {
+    if (!groupFilled(pixel, blocks)) return false;
+    ivec2 nearestBoundary = decodeCoordinate(texelFetch(fieldSampler, pixel, 0));
+    return nearestBoundary.x >= 0
+            && distance(vec2(pixel), vec2(nearestBoundary)) >= radius;
+}
+
+bool hasInteriorPastOutline(sampler2D fieldSampler, ivec2 pixel, ivec2 boundaryPixel, float radius, bool blocks) {
+    int stepSize = max(1, int(ceil(radius)));
     ivec2 delta = pixel - boundaryPixel;
     ivec2 direction = ivec2(componentSign(delta.x), componentSign(delta.y));
-    if (direction != ivec2(0)) return groupFilled(pixel + direction * stepSize, blocks);
-    return groupFilled(pixel + ivec2(stepSize, 0), blocks)
-            || groupFilled(pixel - ivec2(stepSize, 0), blocks)
-            || groupFilled(pixel + ivec2(0, stepSize), blocks)
-            || groupFilled(pixel - ivec2(0, stepSize), blocks)
-            || groupFilled(pixel + ivec2(stepSize, stepSize), blocks)
-            || groupFilled(pixel + ivec2(stepSize, -stepSize), blocks)
-            || groupFilled(pixel + ivec2(-stepSize, stepSize), blocks)
-            || groupFilled(pixel - ivec2(stepSize, stepSize), blocks);
+    if (direction != ivec2(0)) {
+        return hasInteriorAt(fieldSampler, boundaryPixel + direction * stepSize, radius, blocks);
+    }
+    return hasInteriorAt(fieldSampler, boundaryPixel + ivec2(stepSize, 0), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel - ivec2(stepSize, 0), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel + ivec2(0, stepSize), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel - ivec2(0, stepSize), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel + ivec2(stepSize, stepSize), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel + ivec2(stepSize, -stepSize), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel + ivec2(-stepSize, stepSize), radius, blocks)
+            || hasInteriorAt(fieldSampler, boundaryPixel - ivec2(stepSize, stepSize), radius, blocks);
 }
 
 vec4 outlineForGroup(sampler2D fieldSampler, ivec2 pixel, bool blocks) {
@@ -119,8 +128,9 @@ vec4 outlineForGroup(sampler2D fieldSampler, ivec2 pixel, bool blocks) {
     else if (placement == 2 && inside) radius = thickness;
 
     float colorCoverage = coverageForSide(inside, radius, distanceToBoundary);
-    if (inside && placement == 2 && preserveInsideInterior(destinationMask)
-            && colorCoverage > 0.0 && !hasInteriorPastOutline(pixel, boundary, radius, blocks)) {
+    if (inside && placement != 1 && colorCoverage > 0.0
+            && (!blocks || preserveInsideInterior(destinationMask))
+            && !hasInteriorPastOutline(fieldSampler, pixel, boundary, radius, blocks)) {
         colorCoverage = 0.0;
     }
 

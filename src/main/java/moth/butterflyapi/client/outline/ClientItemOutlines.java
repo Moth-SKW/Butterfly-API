@@ -16,10 +16,6 @@ public final class ClientItemOutlines {
     private ClientItemOutlines() {
     }
 
-    /**
-     * Adds an item outline rule. GUI rules use the alpha mask of the rendered item model, not a
-     * rectangular item cell. GUI-only constraints are validated when the rule is registered.
-     */
     public static void set(Item item, ItemOutlineTarget target, OutlineStyle style) {
         ClientItemOutlineManager.set(item, target, style);
     }

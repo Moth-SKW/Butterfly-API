@@ -1,25 +1,19 @@
-import org.gradle.api.JavaVersion
 import org.gradle.api.publish.maven.MavenPublication
-import org.gradle.api.tasks.compile.JavaCompile
 import org.gradle.api.tasks.SourceSetContainer
 import org.gradle.api.tasks.testing.Test
-import org.gradle.jvm.toolchain.JavaLanguageVersion
-import org.gradle.jvm.toolchain.JvmVendorSpec
 
 plugins {
-    // Selects fabric-loom-remap for 1.21.11 and fabric-loom for 26.1.
     id("dev.kikugie.loom-back-compat")
     `maven-publish`
 }
 
-group = requireNotNull(property("mod.group"))
-version = "${property("mod.version")}+${sc.current.version}"
+apply(from = rootProject.file("gradle/loader.gradle.kts"))
 
 base {
     archivesName = property("mod.id").toString()
 }
 
-val requiredJava = if (sc.current.parsed >= "26.1") 25 else 21
+val requiredJava = java.toolchain.languageVersion.get().asInt()
 val isUnobfuscatedMinecraft = sc.current.parsed >= "26.1"
 
 repositories {
@@ -31,12 +25,9 @@ dependencies {
     minecraft("com.mojang:minecraft:${sc.current.version}")
 
     if (isUnobfuscatedMinecraft) {
-        // Minecraft 26.1+ ships unobfuscated: Loom uses standard configurations
-        // and there is deliberately no mappings dependency in this branch.
         implementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
         implementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     } else {
-        // Minecraft 1.21.11 is obfuscated and uses official Mojang mappings.
         loomx.applyMojangMappings()
         modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
         modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
@@ -44,32 +35,16 @@ dependencies {
 }
 
 loom {
-    // Version projects share the real resource tree rather than maintaining copies.
     fabricModJsonPath = rootProject.file("src/main/resources/fabric.mod.json")
-}
-
-java {
-    withSourcesJar()
-    sourceCompatibility = JavaVersion.toVersion(requiredJava)
-    targetCompatibility = JavaVersion.toVersion(requiredJava)
-    toolchain {
-        vendor = JvmVendorSpec.ADOPTIUM
-        languageVersion = JavaLanguageVersion.of(requiredJava)
-    }
-}
-
-tasks.withType<JavaCompile>().configureEach {
-    options.release = requiredJava
-    options.compilerArgs.add("-Xlint:deprecation")
 }
 
 tasks.processResources {
     if (sc.current.parsed < "1.21.11") {
         exclude("assets/minecraft/post_effect/**")
-        exclude("assets/minecraft/shaders/core/**")
     } else {
         exclude("assets/minecraft/shaders/program/**")
         exclude("assets/minecraft/shaders/post/**")
+        exclude("assets/butterfly_api/shaders/core/legacy_gui_item_outline.*")
     }
 
     val usesExplicitShaderLocations = sc.current.parsed >= "26.3"
@@ -84,7 +59,8 @@ tasks.processResources {
             "    \"CreativeInventoryScreenMixin\",\n" +
                     "    \"CreativeScreenHandlerAccessor\",\n" +
                     "    \"DrawContextItemProgressBarMixin\",\n" +
-                    "    \"GuiItemOutlineMixin\",\n" +
+                    "    \"LegacyItemDisplayContextMixin\",\n" +
+                    "    \"LegacyGeneratedItemMixin\",\n" +
                     "    \"HandledScreenAccessor\",\n" +
                     "    \"LegacyFontTextPlanMixin\",\n" +
                     "    \"LegacyFontRenderCharInvoker\",\n" +
@@ -109,11 +85,14 @@ tasks.processResources {
         },
         "outline_mixins" to when {
             sc.current.parsed < "1.21.11" -> "    \"LegacyBlockEntityOutlineMixin\",\n" +
+                    "    \"LegacyFirstPersonItemOutlineMixin\",\n" +
+                    "    \"LegacyGameRendererHandOutlineMixin\",\n" +
                     "    \"LegacyGuiItemRendererOutlineMixin\",\n" +
                     "    \"LegacyEntityOutlineColorMixin\",\n" +
                     "    \"LegacyHumanoidArmorLayerOutlineMixin\",\n" +
                     "    \"LegacyItemInHandLayerOutlineMixin\",\n" +
                     "    \"LegacyLevelRendererOutlineMixin\",\n" +
+                    "    \"LegacyLevelRendererOutlineAccessor\",\n" +
                     "    \"LegacyLivingEntityRendererOutlinePartsMixin\",\n" +
                     "    \"MinecraftClientOutlineMixin\""
             sc.current.parsed < "26.2" -> "    \"EntityRendererOutlineMixin\",\n" +
@@ -121,16 +100,30 @@ tasks.processResources {
                     "    \"GuiItemOutlinePipelineMixin\",\n" +
                     "    \"GuiItemOutlineStateMixin\",\n" +
                     "    \"HumanoidArmorLayerOutlineMixin\",\n" +
+                    "    \"FirstPersonHeldItemOutlineMixin\",\n" +
+                    "    \"FirstPersonItemOutlineMixin\",\n" +
                     "    \"ItemInHandLayerOutlineMixin\",\n" +
                     "    \"LivingEntityRendererOutlinePartsMixin\",\n" +
                     "    \"MinecraftClientOutlineMixin\",\n" +
                     "    \"OutlineVertexConsumerProviderMixin\",\n" +
                     "    \"RenderLayerAccessor\",\n" +
                     "    \"WorldRendererOutlineMixin\""
+            sc.current.parsed < "26.3" -> "    \"EntityRendererOutlineMixin\",\n" +
+                    "    \"GuiItemOutlineModelResolverMixin\",\n" +
+                    "    \"GuiItemOutlinePipelineMixin\",\n" +
+                    "    \"GuiItemOutlineStateMixin\",\n" +
+                    "    \"FirstPersonHeldItemOutlinePipelineMixin\",\n" +
+                    "    \"HumanoidArmorLayerOutlineMixin\",\n" +
+                    "    \"FirstPersonItemOutlineMixin\",\n" +
+                    "    \"ItemInHandLayerOutlineMixin\",\n" +
+                    "    \"LivingEntityRendererOutlinePartsMixin\",\n" +
+                    "    \"MinecraftClientOutlineMixin\""
             else -> "    \"EntityRendererOutlineMixin\",\n" +
                     "    \"GuiItemOutlineModelResolverMixin\",\n" +
                     "    \"GuiItemOutlinePipelineMixin\",\n" +
                     "    \"GuiItemOutlineStateMixin\",\n" +
+                    "    \"FirstPersonHeldItemOutlineRenderPassMixin\",\n" +
+                    "    \"FirstPersonHandsAndItemsOutlineMixin\",\n" +
                     "    \"HumanoidArmorLayerOutlineMixin\",\n" +
                     "    \"ItemInHandLayerOutlineMixin\",\n" +
                     "    \"LivingEntityRendererOutlinePartsMixin\",\n" +
@@ -149,10 +142,22 @@ tasks.processResources {
         } else {
             ""
         },
-        "shader_dynamic_transforms" to if (usesExplicitShaderLocations) {
+        "shader_version" to if (sc.current.parsed < "1.21.11") {
+            "150"
+        } else {
+            "330"
+        },
+        "shader_dynamic_transforms" to if (sc.current.parsed < "1.21.11") {
+            ""
+        } else if (usesExplicitShaderLocations) {
             "#include <minecraft:dynamictransforms.glsl>"
         } else {
             "#moj_import <minecraft:dynamictransforms.glsl>"
+        },
+        "shader_color_modulator_uniform" to if (sc.current.parsed < "1.21.11") {
+            "uniform vec4 ColorModulator;"
+        } else {
+            ""
         },
         "shader_vertex_color_input" to if (usesExplicitShaderLocations) {
             "layout(location = 0) in"
@@ -164,9 +169,6 @@ tasks.processResources {
         } else {
             "in"
         },
-        // position_tex_color writes texture coordinates at location 0 and colour at location 1.
-        // GUI item-outline shaders use that vertex format rather than the position_color format
-        // used by the world-outline mask.
         "shader_gui_texture_input" to if (usesExplicitShaderLocations) {
             "layout(location = 0) in"
         } else {
@@ -187,8 +189,6 @@ tasks.processResources {
         } else {
             "out"
         },
-        // Mixin 0.8.7 advertises Java 22 as its highest compatibility level.
-        // This controls Mixin language semantics, not the Java 25 bytecode target.
         "mixin_java_version" to 21,
     )
 
@@ -243,9 +243,6 @@ tasks.register<JavaExec>("runLogicTests") {
     dependsOn(tasks.named("testClasses"))
 }
 
-// LogicTests is a plain Java runner so it can execute against Minecraft classes
-// without introducing a second test framework. Keep Gradle's standard test task
-// available for consumers that add JUnit tests, but do not fail on an empty suite.
 tasks.withType<Test>().configureEach {
     failOnNoDiscoveredTests = false
 }

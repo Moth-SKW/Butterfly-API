@@ -36,11 +36,11 @@ void main() {
         return;
     }
 
-    ivec2 size = ivec2(InSize);
-    bool boundary = pixel.x == 0 || pixel.y == 0 || pixel.x == size.x - 1 || pixel.y == size.y - 1;
+    bool boundary = false;
     for (int y = -1; y <= 1 && !boundary; ++y) {
         for (int x = -1; x <= 1; ++x) {
-            if ((x != 0 || y != 0) && !filled(pixel + ivec2(x, y))) {
+            ivec2 neighbor = pixel + ivec2(x, y);
+            if ((x != 0 || y != 0) && inBounds(neighbor) && !filled(neighbor)) {
                 boundary = true;
                 break;
             }

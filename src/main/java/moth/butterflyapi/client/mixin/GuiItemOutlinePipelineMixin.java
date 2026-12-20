@@ -3,6 +3,7 @@ package moth.butterflyapi.client.mixin;
 import moth.butterflyapi.client.outline.internal.GuiItemOutlinePass;
 import moth.butterflyapi.client.outline.internal.GuiItemOutlinePipelines;
 import moth.butterflyapi.client.outline.internal.GuiItemOutlineState;
+import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -70,7 +71,7 @@ public abstract class GuiItemOutlinePipelineMixin {
             return;
         }
         arguments.set(0, GuiItemOutlinePipelines.pipeline(pass));
-        arguments.set(11, pass.color());
+        arguments.set(11, butterflyApi$encodeColor(pass));
     }
 
     @Unique
@@ -83,6 +84,12 @@ public abstract class GuiItemOutlinePipelineMixin {
             }
         }
         butterflyApi$currentPass.remove();
+    }
+
+    @Unique
+    private static int butterflyApi$encodeColor(GuiItemOutlinePass pass) {
+        int scale = Math.clamp(Minecraft.getInstance().getWindow().getGuiScale(), 1, 255);
+        return scale << 24 | pass.color() & 0xFFFFFF;
     }
 }
 *///?} else if >=26.1 {
@@ -114,9 +121,6 @@ public abstract class GuiItemOutlinePipelineMixin {
             method = "submitBlitFromItemAtlas",
             at = @At(
                     value = "INVOKE",
-                    // The constructor's matrix parameter changed from Matrix3x2f to
-                    // Matrix3x2fc in 26.2.  Deliberately leave the descriptor open so
-                    // Mixin resolves the sole BlitRenderState constructor on each ABI.
                     target = "Lnet/minecraft/client/renderer/state/gui/BlitRenderState;<init>"
             ),
             require = 1
@@ -127,7 +131,7 @@ public abstract class GuiItemOutlinePipelineMixin {
             return;
         }
         arguments.set(0, GuiItemOutlinePipelines.pipeline(pass));
-        arguments.set(11, pass.color());
+        arguments.set(11, butterflyApi$encodeColor(pass));
     }
 
     @Unique
@@ -140,6 +144,12 @@ public abstract class GuiItemOutlinePipelineMixin {
             }
         }
         butterflyApi$currentPass.remove();
+    }
+
+    @Unique
+    private static int butterflyApi$encodeColor(GuiItemOutlinePass pass) {
+        int scale = Math.clamp(Minecraft.getInstance().getWindow().getGuiScale(), 1, 255);
+        return scale << 24 | pass.color() & 0xFFFFFF;
     }
 }
 *///?} else if >=1.21.11 {
@@ -186,7 +196,7 @@ public abstract class GuiItemOutlinePipelineMixin {
             return;
         }
         arguments.set(0, GuiItemOutlinePipelines.pipeline(pass));
-        arguments.set(11, pass.color());
+        arguments.set(11, butterflyApi$encodeColor(pass));
     }
 
     @Unique
@@ -199,6 +209,12 @@ public abstract class GuiItemOutlinePipelineMixin {
             }
         }
         butterflyApi$currentPass.remove();
+    }
+
+    @Unique
+    private static int butterflyApi$encodeColor(GuiItemOutlinePass pass) {
+        int scale = Math.clamp(Minecraft.getInstance().getWindow().getGuiScale(), 1, 255);
+        return scale << 24 | pass.color() & 0xFFFFFF;
     }
 }
 //?}

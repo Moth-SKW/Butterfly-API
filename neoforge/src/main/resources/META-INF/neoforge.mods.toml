@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="butterfly_api"
+version="${mod_version}"
+displayName="${mod_name} (development scaffold)"
+logoFile="assets/butterfly_api/butterfly_icon.png"
+description="Development environment only. Butterfly features are not implemented on NeoForge yet."
+
+[[dependencies.butterfly_api]]
+modId="neoforge"
+type="required"
+versionRange="[${neoforge_version}]"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.butterfly_api]]
+modId="minecraft"
+type="required"
+versionRange="[${minecraft_version}]"
+ordering="NONE"
+side="BOTH"

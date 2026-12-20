@@ -1,5 +1,6 @@
 {
   "targets": {
+    "mask": {},
     "entity_seed": {},
     "entity_field_a": {},
     "entity_field_b": {},
@@ -10,8 +11,14 @@
   "passes": [
     {
       "vertex_shader": "minecraft:core/screenquad",
-      "fragment_shader": "butterfly_api:post/outline_seed",
+      "fragment_shader": "butterfly_api:post/outline_copy",
       "inputs": [{ "sampler_name": "In", "target": "minecraft:entity_outline" }],
+      "output": "mask"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "butterfly_api:post/outline_seed",
+      "inputs": [{ "sampler_name": "In", "target": "mask" }],
       "output": "entity_seed"
     },
     {
@@ -59,7 +66,7 @@
     {
       "vertex_shader": "minecraft:core/screenquad",
       "fragment_shader": "butterfly_api:post/outline_seed_block",
-      "inputs": [{ "sampler_name": "In", "target": "minecraft:entity_outline" }],
+      "inputs": [{ "sampler_name": "In", "target": "mask" }],
       "output": "block_seed"
     },
     {
@@ -110,7 +117,7 @@
       "inputs": [
         { "sampler_name": "EntityField", "target": "entity_field_b" },
         { "sampler_name": "BlockField", "target": "block_field_b" },
-        { "sampler_name": "Mask", "target": "minecraft:entity_outline" }
+        { "sampler_name": "Mask", "target": "mask" }
       ],
       "output": "minecraft:entity_outline"
     }

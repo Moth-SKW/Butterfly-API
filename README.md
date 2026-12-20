@@ -82,17 +82,30 @@ The wiki is the primary reference for developing mods with Butterfly API.
 
 ## Building and Testing
 
-Butterfly API uses Gradle and Stonecutter to maintain separate builds for its supported Minecraft versions.
+The Gradle wrapper uses Java 25 to run Gradle. Minecraft 1.21.x targets compile with Java 21, and 26.x targets compile with Java 25. The first build downloads the required toolchains and Minecraft dependencies.
 
-The dependency-free regression suite can be executed across all targets using:
+| Task | Command (Windows) |
+| --- | --- |
+| Build all Fabric releases and run regression tests | `.\gradlew.bat buildFabric` |
+| Build one Fabric release | `.\gradlew.bat :1.21.11:buildAndCollect` |
+| Run the Fabric client | `.\gradlew.bat :1.21.11:runClient` |
+| Check all Fabric and NeoForge development targets | `.\gradlew.bat checkAllVersions` |
 
-```powershell
-.\gradlew.bat :1.21.1:runLogicTests :1.21.11:runLogicTests :26.1:runLogicTests :26.2:runLogicTests :26.3:runLogicTests
-```
+On macOS and Linux, use `sh gradlew` instead of `.\gradlew.bat`. Replace `1.21.11` with the target Minecraft version. Fabric binaries and source JARs are collected in `build/libs/<library-version>+<minecraft-version>/`. Install the binary JAR, not the `-sources.jar`.
 
-The `check` task also runs the regression suite.
+### Project layout
 
-Version-specific builds allow Butterfly API to accommodate changes in Minecraft's internal systems while maintaining a consistent developer-facing API wherever possible.
+**Fabric is the only supported loader for 1.4.2.** The NeoForge branch provides development environments only. It does not implement the API or produce release JARs.
+
+| Stonecutter branch | Source | Purpose |
+| --- | --- | --- |
+| Fabric (root) | [src](./src/) | API implementation, Fabric entrypoints, tests, mixins, shaders and assets |
+| Common | [common/src](./common/src/) | Shared code and resources compiled into each target without a separate runtime dependency |
+| NeoForge | [neoforge/src](./neoforge/src/) | Development entrypoint and loader metadata |
+
+Edit the source directories above, not the generated `versions/` directories. The branches share the [Minecraft version list](./settings.gradle.kts) and use [version-specific dependencies](./stonecutter.properties.toml). The active source version is 1.21.11.
+
+Use `.\gradlew.bat checkNeoForge` to check all five development targets, or `.\gradlew.bat :neoforge:1.21.11:check` for one target. Replace `check` in the latter command with `runClient` or `runServer` to launch a separate development environment.
 
 ## License
 

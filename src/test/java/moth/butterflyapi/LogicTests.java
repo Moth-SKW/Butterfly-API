@@ -3,9 +3,12 @@ package moth.butterflyapi;
 import java.io.StringReader;
 import java.util.concurrent.ThreadLocalRandom;
 import moth.butterflyapi.block.multiblock.MultiblockShape;
+import moth.butterflyapi.client.outline.GuiItemOutlineRenderer;
 import moth.butterflyapi.client.outline.internal.BlockOutlineGeometryGroupsTestSupport;
 import moth.butterflyapi.client.outline.internal.ClientItemOutlineManager;
+import moth.butterflyapi.client.outline.internal.GuiItemOutlinePass;
 import moth.butterflyapi.item.ItemProgressBarDefinition;
+import moth.butterflyapi.item.ItemModelDefinitions;
 import moth.butterflyapi.item.bar.ItemProgressBar;
 import moth.butterflyapi.outline.ItemOutlineTarget;
 import moth.butterflyapi.outline.OutlinePlacement;
@@ -41,6 +44,7 @@ public final class LogicTests {
         validatesExistingPublicValueObjects();
         rejectsInvalidTextRenderValues();
         composesEntityOutlineParts();
+        updatesEmptyEntityOutlines();
         validatesOutlineRenderingContracts();
         reusesConfigurationDefinitions();
         System.out.println("Butterfly API logic tests passed");
@@ -136,6 +140,19 @@ public final class LogicTests {
         require(shape.partsList().size() == 4, "multiblock parts should be precomputed once per shape");
         require(shape.partsList() == shape.partsList(), "multiblock part lists should be cached");
         require(Texts.of("Butterfly").getString().equals("Butterfly"), "compact text creation should preserve content");
+
+        String separateModelJson = ItemModelDefinitions.separateGuiAndHeld(
+                Identifier.fromNamespaceAndPath("test", "probe"),
+                Identifier.fromNamespaceAndPath("minecraft", "item/iron_sword"),
+                Identifier.fromNamespaceAndPath("test", "item/probe_held")
+        ).itemDefinitionJson();
+        require(separateModelJson.contains("\"gui\""), "GUI display contexts should be explicit");
+        require(separateModelJson.contains("\"model\": \"minecraft:item/iron_sword\""), "GUI model should be retained");
+        require(separateModelJson.contains("\"model\": \"test:item/probe_held\""), "held model should be the fallback");
+//? if <1.21.11 {
+/*
+        moth.butterflyapi.client.item.DisplayContextModelsTestSupport.verify(separateModelJson);
+*///?}
     }
 
     private static void rejectsInvalidTextRenderValues() {
@@ -158,6 +175,22 @@ public final class LogicTests {
         require(color == 0x7F808080, "text gradients must preserve the fallback alpha while interpolating RGB");
     }
 
+    private static void updatesEmptyEntityOutlines() {
+        EntityOutline empty = EntityOutline.empty();
+        OutlineStyle body = OutlineStyle.of("#F72585");
+        OutlineStyle hand = OutlineStyle.of("#7CFF6B");
+        EntityOutline first = empty.with(EntityOutlinePart.BODY, body);
+        require(first.primaryStyle() == body && empty.isEmpty(), "adding the first part must preserve the empty outline");
+        require(empty.without(EntityOutlinePart.BODY).isEmpty(), "removing from an empty outline must be safe");
+
+        EntityOutline combined = first.with(EntityOutlinePart.MAIN_HAND, hand);
+        require(combined.style(EntityOutlinePart.BODY).orElseThrow() == body, "overlay must retain existing parts");
+        require(first.style(EntityOutlinePart.MAIN_HAND).isEmpty(), "overlay must not modify the original outline");
+        EntityOutline cleared = first.without(EntityOutlinePart.BODY);
+        require(cleared.isEmpty() && cleared.with(EntityOutlinePart.MAIN_HAND, hand).primaryStyle() == hand,
+                "an outline must accept a new part after its last part is removed");
+    }
+
     private static void composesEntityOutlineParts() {
         OutlineStyle body = OutlineStyle.of("#F72585");
         OutlineStyle helmet = OutlineStyle.of("#4CC9F0");
@@ -176,6 +209,32 @@ public final class LogicTests {
 
     private static void validatesOutlineRenderingContracts() {
         BlockOutlineGeometryGroupsTestSupport.verify();
+
+        OutlineStyle inset = OutlineStyle.builder("#F72585").placement(OutlinePlacement.INSIDE).thickness(1).build();
+        require(GuiItemOutlineRenderer.exteriorThickness(inset) == 0, "an inset must not extend outside the GUI model");
+        require(GuiItemOutlineRenderer.interiorThickness(inset) == 1, "the probe must retain its one-pixel inset");
+        GuiItemOutlineRenderer.renderBefore(inset, 8, 12, (x, y) -> {
+            throw new AssertionError("An inset must not emit silhouette copies");
+        });
+        int[] passes = {0};
+        GuiItemOutlineRenderer.renderAfter(inset, 8, 12, (x, y) -> {
+            require(x == 8 && y == 12, "inset mask must be aligned with the original item");
+            require(GuiItemOutlinePass.innerEdge(0xFFF72585, 1).equals(GuiItemOutlineRenderer.activePass()),
+                    "the inset must use a one-pixel inner edge, not a filled silhouette");
+            passes[0]++;
+        });
+        require(passes[0] == 1 && !GuiItemOutlineRenderer.isRenderingPass(), "GUI pass state must not leak");
+        expectIllegal(() -> GuiItemOutlineRenderer.renderAfter(inset, 0, 0, (x, y) -> {
+            throw new IllegalArgumentException("simulated failed draw");
+        }));
+        require(!GuiItemOutlineRenderer.isRenderingPass(), "failed draws must restore GUI pass state");
+        for (OutlinePlacement placement : OutlinePlacement.values()) {
+            for (int size = 1; size <= GuiItemOutlineRenderer.MAX_SUPPORTED_THICKNESS; size++) {
+                OutlineStyle style = OutlineStyle.builder().placement(placement).thickness(size).build();
+                require(GuiItemOutlineRenderer.exteriorThickness(style) + GuiItemOutlineRenderer.interiorThickness(style) == size,
+                        "GUI pass widths must add up to the requested outline thickness");
+            }
+        }
 
         ClientItemOutlineManager.validate(ItemOutlineTarget.GUI, OutlineStyle.DEFAULT);
         expectIllegal(() -> ClientItemOutlineManager.validate(

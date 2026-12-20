@@ -32,14 +32,12 @@ import java.util.Objects;
 
 @Environment(EnvType.CLIENT)
 public final class OutlineRenderBridge {
-//? if <26.2 {
     private static final int PACKED_STYLE_MARKER = 1 << 11;
     private static final int PACKED_VISIBLE_THROUGH_WALLS = 1 << 10;
     private static final int PACKED_PRESERVE_INSIDE = 1 << 9;
     private static final int PACKED_BLACK_BORDER = 1 << 8;
     private static final int PACKED_PLACEMENT_SHIFT = 6;
     private static final int PACKED_THICKNESS_MASK = 0x3F;
-//?}
 //? if >=1.21.11 && <26.2 {
     private static final Identifier BLOCK_ATLAS_TEXTURE = Identifier.withDefaultNamespace("textures/atlas/blocks.png");
 //?}
@@ -89,7 +87,9 @@ public final class OutlineRenderBridge {
                 .withLocation(location)
                 .withFragmentShader(Identifier.fromNamespaceAndPath("butterfly_api", "core/outline_mask"))
                 .withDepthTestFunction(depthTest)
+//? if <26.1 {
                 .withDepthWrite(false)
+//?}
                 .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS)
                 .build();
         RenderSetup setup = RenderSetup.builder(pipeline)
@@ -172,7 +172,7 @@ public final class OutlineRenderBridge {
 //?}
 
     public static int encodedColor(Entity target, OutlineStyle style, Vec3 camera) {
-//? if >=1.21.11 && <26.2 {
+//? if >=1.21.11 {
         return encodeStyle(style, effectiveThickness(target, style, camera), false);
 //?} else {
 /*
@@ -181,7 +181,7 @@ public final class OutlineRenderBridge {
     }
 
     public static int encodedColor(BlockEntity target, OutlineStyle style, Vec3 camera) {
-//? if >=1.21.11 && <26.2 {
+//? if >=1.21.11 {
         return encodeStyle(style, effectiveThickness(target, style, camera), false);
 //?} else {
 /*
@@ -191,7 +191,6 @@ public final class OutlineRenderBridge {
 
 //? if <1.21.11 {
 /*
-    // The legacy post chain uses alpha 254 for entities and 253 for block entities.
     public static int encodedLegacyEntityColor(Entity target, OutlineStyle style, Vec3 camera) {
         return encodeStyle(style, effectiveThickness(target, style, camera), false, 0xFE);
     }
@@ -323,7 +322,6 @@ public final class OutlineRenderBridge {
     }
 //?}
 
-//? if <26.2 {
     private static int encodeStyle(OutlineStyle style, float thickness, boolean preserveInsideInterior) {
         return encodeStyle(style, thickness, preserveInsideInterior, 0xFE);
     }
@@ -353,5 +351,4 @@ public final class OutlineRenderBridge {
         int blue = packed & 0x0F;
         return (color & 0xFFF0F0F0) | (red << 16) | (green << 8) | blue;
     }
-//?}
 }

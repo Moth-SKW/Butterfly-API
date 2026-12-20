@@ -35,7 +35,6 @@ import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Renders plush block models through a block-entity path so squish transforms are visible. */
 public final class PlushBlockEntityRenderer implements BlockEntityRenderer<PlushBlockEntity, PlushBlockEntityRenderer.State> {
 //? if >=26.2 {
 /*
@@ -64,7 +63,6 @@ public final class PlushBlockEntityRenderer implements BlockEntityRenderer<Plush
     public static boolean isPlushCutout(RenderType layer) {
 //? if >=26.1 {
 /*
-        // Block models submit through the native moving-block path in 26.1.
         return false;
 *///?} else {
         return layer == PLUSH_CUTOUT;

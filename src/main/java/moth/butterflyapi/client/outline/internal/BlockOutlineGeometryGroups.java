@@ -11,11 +11,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Splits a selected position set into face-connected components before a voxel
- * union is created. This prevents distant selections from creating an oversized
- * sparse voxel grid.
- */
 final class BlockOutlineGeometryGroups {
     static final int MAX_MERGED_BLOCKS_PER_GROUP = 128;
 

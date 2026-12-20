@@ -7,7 +7,6 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 
-/** Package-local renderer checks invoked by the dependency-free logic runner. */
 public final class BlockOutlineGeometryGroupsTestSupport {
     private BlockOutlineGeometryGroupsTestSupport() {
     }

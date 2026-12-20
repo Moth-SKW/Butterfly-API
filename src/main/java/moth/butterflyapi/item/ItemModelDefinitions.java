@@ -84,20 +84,19 @@ public final class ItemModelDefinitions {
             select.addProperty("type", "minecraft:select");
             select.addProperty("property", "minecraft:display_context");
 
-            JsonObject heldCase = new JsonObject();
-            JsonArray heldContexts = new JsonArray();
-            heldContexts.add("firstperson_lefthand");
-            heldContexts.add("firstperson_righthand");
-            heldContexts.add("thirdperson_lefthand");
-            heldContexts.add("thirdperson_righthand");
-            heldContexts.add("head");
-            heldCase.add("when", heldContexts);
-            heldCase.add("model", modelObject(heldModel));
+            JsonObject guiCase = new JsonObject();
+            JsonArray guiContexts = new JsonArray();
+            guiContexts.add("gui");
+            guiContexts.add("ground");
+            guiContexts.add("fixed");
+            guiContexts.add("on_shelf");
+            guiCase.add("when", guiContexts);
+            guiCase.add("model", modelObject(guiModel));
 
             JsonArray cases = new JsonArray();
-            cases.add(heldCase);
+            cases.add(guiCase);
             select.add("cases", cases);
-            select.add("fallback", modelObject(guiModel));
+            select.add("fallback", modelObject(heldModel));
             root.add("model", select);
             return GSON.toJson(root);
         }

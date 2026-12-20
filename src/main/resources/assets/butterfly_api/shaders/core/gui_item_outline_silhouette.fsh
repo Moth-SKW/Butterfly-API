@@ -15,5 +15,5 @@ void main() {
     if (alpha < 0.1) {
         discard;
     }
-    fragColor = vec4(vertexColor.rgb * alpha, vertexColor.a * alpha);
+    fragColor = vec4(vertexColor.rgb * alpha, alpha);
 }

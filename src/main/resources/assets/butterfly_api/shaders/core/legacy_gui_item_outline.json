@@ -1,0 +1,10 @@
+{
+  "vertex": "position_tex_color",
+  "fragment": "butterfly_api:legacy_gui_item_outline",
+  "samplers": [{ "name": "Sampler0" }],
+  "uniforms": [
+    { "name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "ProjMat", "type": "matrix4x4", "count": 16, "values": [1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1] },
+    { "name": "Radii", "type": "float", "count": 3, "values": [1,0,0] }
+  ]
+}

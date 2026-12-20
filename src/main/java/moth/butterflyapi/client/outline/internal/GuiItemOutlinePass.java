@@ -2,7 +2,6 @@ package moth.butterflyapi.client.outline.internal;
 
 import moth.butterflyapi.client.outline.GuiItemOutlineRenderer;
 
-/** Metadata carried by a synthetic GUI-item render state. */
 public record GuiItemOutlinePass(Kind kind, int color, int thickness) {
     public GuiItemOutlinePass {
         if (kind == null) {

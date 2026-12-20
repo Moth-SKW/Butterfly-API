@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 
 @Environment(EnvType.CLIENT)
@@ -33,12 +34,15 @@ public final class ClientIntegrationTestService {
             return;
         }
         ClientPlayNetworking.registerGlobalReceiver(IntegrationTestRunS2CPacket.ID, (packet, context) -> {
-            if (packet.clear()) {
-                clear();
-            } else {
-                run(packet.anchor());
-            }
+            context.client().execute(() -> {
+                if (packet.clear()) {
+                    clear();
+                } else {
+                    run(packet.anchor());
+                }
+            });
         });
+        installProbeOutline();
         initialized = true;
     }
 
@@ -55,23 +59,20 @@ public final class ClientIntegrationTestService {
                 List.of(anchor.offset(1, 0, 0), anchor.offset(0, 0, 1), anchor.offset(1, 0, 1)),
                 style -> style.color("#FFD166")
         );
-        ClientItemOutlines.set(
-                IntegrationTestService.integrationProbeItem(),
-                ItemOutlineTarget.GUI,
-                OutlineStyle.builder("#F72585").placement(OutlinePlacement.INSIDE).build()
-        );
+        Item probeItem = installProbeOutline();
         if (client.player != null) {
             ClientOutlines.set(client.player, EntityOutline.builder()
                     .body(OutlineStyle.builder("#C77DFF").thickness(2).build())
-                    .mainHand(OutlineStyle.builder("#FFD166").thickness(2).build())
-                    .offHand(OutlineStyle.builder("#4CC9F0").thickness(2).build())
                     .build());
-            ClientItemOutlines.set(
-                    client.player.getMainHandItem().getItem(),
-                    OutlineStyle.builder("#7CFF6B").thickness(2).build(),
-                    ItemOutlineTarget.DROPPED,
-                    ItemOutlineTarget.GUI
-            );
+            Item mainHandItem = client.player.getMainHandItem().getItem();
+            if (mainHandItem != probeItem) {
+                ClientItemOutlines.set(
+                        mainHandItem,
+                        OutlineStyle.builder("#7CFF6B").thickness(2).build(),
+                        ItemOutlineTarget.DROPPED,
+                        ItemOutlineTarget.GUI
+                );
+            }
         }
         ClientTexts.title(Texts.builder("Butterfly API")
                 .gradientHorizontal("#F72585", "#4CC9F0")
@@ -89,6 +90,20 @@ public final class ClientIntegrationTestService {
         ClientParticles.clear();
         ClientOutlines.clearAll();
         ClientItemOutlines.clearAll();
+        installProbeOutline();
         ClientTexts.actionBar(Texts.color("Butterfly integration effects cleared", "#8A8A8A"));
+    }
+
+    private static Item installProbeOutline() {
+        Item probeItem = IntegrationTestService.integrationProbeItem();
+        ClientItemOutlines.set(
+                probeItem,
+                OutlineStyle.builder("#F72585").thickness(1).placement(OutlinePlacement.INSIDE).build(),
+                ItemOutlineTarget.GUI,
+                ItemOutlineTarget.MAIN_HAND,
+                ItemOutlineTarget.OFF_HAND,
+                ItemOutlineTarget.DROPPED
+        );
+        return probeItem;
     }
 }

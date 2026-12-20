@@ -2,24 +2,45 @@ package moth.butterflyapi.client.mixin;
 
 //? if <1.21.11 {
 /*
-import moth.butterflyapi.client.outline.GuiItemOutlineRenderer;
-import moth.butterflyapi.client.outline.internal.GuiItemOutlinePass;
-import moth.butterflyapi.client.outline.internal.LegacyGuiItemOutlineBufferSource;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import moth.butterflyapi.client.item.LegacyItemModels;
+import moth.butterflyapi.client.outline.internal.ClientItemOutlineManager;
+import moth.butterflyapi.client.outline.internal.LegacyGuiItemOutlineRenderer;
+import moth.butterflyapi.outline.ItemOutlineTarget;
+import moth.butterflyapi.outline.OutlineStyle;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// 1.21.1 draws GUI items immediately; synthetic copies only replace ItemRenderer's buffer source.
-@Mixin(ItemRenderer.class)
+@Mixin(GuiGraphics.class)
 public abstract class LegacyGuiItemRendererOutlineMixin {
-    @ModifyVariable(method = "render", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 1)
-    private MultiBufferSource butterflyApi$colorGuiOutlineCopy(MultiBufferSource buffers) {
-        GuiItemOutlinePass pass = GuiItemOutlineRenderer.activePass();
-        return pass == null || pass.kind() == GuiItemOutlinePass.Kind.INNER_EDGE
-                ? buffers
-                : new LegacyGuiItemOutlineBufferSource(buffers, pass.color());
+    private static final String DRAW_ITEM = "renderItem(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;IIII)V";
+
+    @ModifyExpressionValue(
+            method = DRAW_ITEM,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;getModel(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/LivingEntity;I)Lnet/minecraft/client/resources/model/BakedModel;"),
+            require = 1
+    )
+    private BakedModel butterflyApi$guiModel(BakedModel model, @Local(argsOnly = true) ItemStack stack) {
+        return LegacyItemModels.select(stack, ItemDisplayContext.GUI, model);
+    }
+
+    @Inject(
+            method = DRAW_ITEM,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;flush()V", shift = At.Shift.AFTER),
+            require = 1
+    )
+    private void butterflyApi$drawOutline(CallbackInfo ci, @Local(argsOnly = true) ItemStack stack, @Local BakedModel model) {
+        OutlineStyle style = ClientItemOutlineManager.resolve(stack, ItemOutlineTarget.GUI);
+        if (style != null) {
+            LegacyGuiItemOutlineRenderer.draw((GuiGraphics) (Object) this, stack, model, style);
+        }
     }
 }
 *///?}

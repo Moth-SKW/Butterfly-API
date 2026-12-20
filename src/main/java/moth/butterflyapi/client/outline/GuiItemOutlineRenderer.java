@@ -11,19 +11,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * Renders GUI-item outlines from the item's rendered alpha mask.
- *
- * <p>The normal item remains the final draw. Outline copies are submitted around it with a
- * solid-colour alpha-mask pipeline, so transparent pixels stay transparent and the border follows
- * the actual rendered item rather than the 16 by 16 item cell.</p>
- */
 @Environment(EnvType.CLIENT)
 public final class GuiItemOutlineRenderer {
-    /**
-     * Eight pixels is deliberately the public GUI limit: a thick outline requires several masked
-     * item submissions and larger values make densely populated menus needlessly expensive.
-     */
     public static final int MAX_SUPPORTED_THICKNESS = 8;
 
     private static final ThreadLocal<GuiItemOutlinePass> ACTIVE_PASS = new ThreadLocal<>();
@@ -34,53 +23,68 @@ public final class GuiItemOutlineRenderer {
     public static void initialize() {
 //? if >=1.21.11 {
         GuiItemOutlinePipelines.initialize();
+//?} else {
+/*
+        moth.butterflyapi.client.outline.internal.LegacyGuiItemOutlineRenderer.initialize();
+*///?}
+    }
+
+    @FunctionalInterface
+    public interface ItemDraw {
+        void render(int x, int y);
+    }
+
+    private static ItemDraw defaultDraw(GuiGraphics context, ItemStack stack) {
+//? if >=26.1 {
+/*
+        return (x, y) -> context.item(stack, x, y);
+*///?} else {
+        return (x, y) -> context.renderItem(stack, x, y);
 //?}
     }
 
-    /** Submits the exterior portion before the vanilla item draw. */
     public static void renderBefore(GuiGraphics context, ItemStack stack, int x, int y) {
         if (isRenderingPass()) {
             return;
         }
         OutlineStyle style = ClientItemOutlineManager.resolve(stack, ItemOutlineTarget.GUI);
-        if (style == null) {
-            return;
+        if (style != null) {
+            renderBefore(style, x, y, defaultDraw(context, stack));
         }
+    }
 
+    public static void renderBefore(OutlineStyle style, int x, int y, ItemDraw draw) {
         int exteriorThickness = exteriorThickness(style);
         if (exteriorThickness == 0) {
             return;
         }
         if (style.blackBorder()) {
-            renderExterior(context, stack, x, y, exteriorThickness + 1, 0xFF000000);
+            renderExterior(draw, x, y, exteriorThickness + 1, 0xFF000000);
         }
-        renderExterior(context, stack, x, y, exteriorThickness, opaque(style.rgb()));
+        renderExterior(draw, x, y, exteriorThickness, opaque(style.rgb()));
     }
 
-    /** Submits the interior portion after the vanilla item draw. */
     public static void renderAfter(GuiGraphics context, ItemStack stack, int x, int y) {
         if (isRenderingPass()) {
             return;
         }
         OutlineStyle style = ClientItemOutlineManager.resolve(stack, ItemOutlineTarget.GUI);
-        if (style == null) {
-            return;
+        if (style != null) {
+            renderAfter(style, x, y, defaultDraw(context, stack));
         }
+    }
 
+    public static void renderAfter(OutlineStyle style, int x, int y, ItemDraw draw) {
         int interiorThickness = interiorThickness(style);
         if (interiorThickness == 0) {
             return;
         }
         if (style.blackBorder()) {
-            renderInterior(context, stack, x, y, interiorThickness + 1, 0xFF000000);
+            renderInterior(draw, x, y, interiorThickness + 1, 0xFF000000);
         }
-        renderInterior(context, stack, x, y, interiorThickness, opaque(style.rgb()));
+        renderInterior(draw, x, y, interiorThickness, opaque(style.rgb()));
     }
 
-    /**
-     * Returns the active synthetic GUI-item pass, if the current item invocation is one of the
-     * copies submitted by this renderer. Mixins use this to tag the resulting render state.
-     */
     @Nullable
     public static GuiItemOutlinePass activePass() {
         return ACTIVE_PASS.get();
@@ -91,8 +95,7 @@ public final class GuiItemOutlineRenderer {
     }
 
     private static void renderExterior(
-            GuiGraphics context,
-            ItemStack stack,
+            ItemDraw draw,
             int x,
             int y,
             int thickness,
@@ -105,25 +108,23 @@ public final class GuiItemOutlineRenderer {
                         || offsetX * offsetX + offsetY * offsetY > radiusSquared) {
                     continue;
                 }
-                renderPass(context, stack, x + offsetX, y + offsetY, GuiItemOutlinePass.silhouette(color));
+                renderPass(draw, x + offsetX, y + offsetY, GuiItemOutlinePass.silhouette(color));
             }
         }
     }
 
     private static void renderInterior(
-            GuiGraphics context,
-            ItemStack stack,
+            ItemDraw draw,
             int x,
             int y,
             int thickness,
             int color
     ) {
-        renderPass(context, stack, x, y, GuiItemOutlinePass.innerEdge(color, thickness));
+        renderPass(draw, x, y, GuiItemOutlinePass.innerEdge(color, thickness));
     }
 
     private static void renderPass(
-            GuiGraphics context,
-            ItemStack stack,
+            ItemDraw draw,
             int x,
             int y,
             GuiItemOutlinePass pass
@@ -131,12 +132,7 @@ public final class GuiItemOutlineRenderer {
         GuiItemOutlinePass previous = ACTIVE_PASS.get();
         ACTIVE_PASS.set(pass);
         try {
-//? if >=26.1 {
-/*
-            context.item(stack, x, y);
-*///?} else {
-            context.renderItem(stack, x, y);
-//?}
+            draw.render(x, y);
         } finally {
             if (previous == null) {
                 ACTIVE_PASS.remove();
@@ -146,33 +142,20 @@ public final class GuiItemOutlineRenderer {
         }
     }
 
-    private static int exteriorThickness(OutlineStyle style) {
-//? if <1.21.11 {
-/*
-        // The legacy immediate item renderer has no retained GUI mask to draw after the item.
-        // Preserve a visible, model-shaped outline for every placement rather than silently
-        // accepting an unsupported placement and drawing nothing.
-        return style.thickness();
-*///?} else {
+    public static int exteriorThickness(OutlineStyle style) {
         return switch (style.placement()) {
             case OUTSIDE -> style.thickness();
             case INSIDE -> 0;
             case CENTERED -> (style.thickness() + 1) / 2;
         };
-//?}
     }
 
-    private static int interiorThickness(OutlineStyle style) {
-//? if <1.21.11 {
-/*
-        return 0;
-*///?} else {
+    public static int interiorThickness(OutlineStyle style) {
         return switch (style.placement()) {
             case OUTSIDE -> 0;
             case INSIDE -> style.thickness();
             case CENTERED -> style.thickness() / 2;
         };
-//?}
     }
 
     private static int opaque(int rgb) {

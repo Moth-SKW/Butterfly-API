@@ -25,8 +25,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LegacyLivingEntityRendererOutlinePartsMixin {
-    private static final ThreadLocal<EntityOutline> BUTTERFLY_API_OUTLINE = new ThreadLocal<>();
-
     @Inject(method = "render", at = @At("HEAD"), require = 1)
     private void butterflyApi$startOutlinePartRender(
             LivingEntity entity,
@@ -37,22 +35,12 @@ public abstract class LegacyLivingEntityRendererOutlinePartsMixin {
             int light,
             CallbackInfo ci
     ) {
-        BUTTERFLY_API_OUTLINE.set(
-                buffers instanceof OutlineBufferSource ? ClientOutlineManager.resolveOutline(entity) : null
-        );
-    }
-
-    @Inject(method = "render", at = @At("RETURN"), require = 1)
-    private void butterflyApi$endOutlinePartRender(
-            LivingEntity entity,
-            float entityYaw,
-            float tickDelta,
-            PoseStack matrices,
-            MultiBufferSource buffers,
-            int light,
-            CallbackInfo ci
-    ) {
-        BUTTERFLY_API_OUTLINE.remove();
+        EntityOutline outline = buffers instanceof OutlineBufferSource
+                ? ClientOutlineManager.resolveOutline(entity)
+                : null;
+        if (outline != null) {
+            LegacyOutlineParts.configure(buffers, entity, EntityOutlinePart.BODY);
+        }
     }
 
     @Redirect(
@@ -71,9 +59,7 @@ public abstract class LegacyLivingEntityRendererOutlinePartsMixin {
             int overlay,
             int color
     ) {
-        if (LegacyOutlineParts.includes(BUTTERFLY_API_OUTLINE.get(), EntityOutlinePart.BODY)) {
-            model.renderToBuffer(matrices, vertices, light, overlay, color);
-        }
+        model.renderToBuffer(matrices, vertices, light, overlay, color);
     }
 
     @Redirect(

@@ -1,5 +1,6 @@
 package moth.butterflyapi.client.outline.internal;
 
+import com.google.common.collect.MapMaker;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
@@ -21,12 +22,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Objects;
@@ -39,7 +40,7 @@ public final class ClientOutlineManager {
     private static final Map<UUID, EntityOutline> LOCAL_ENTITY_OUTLINES = new HashMap<>();
     private static final Map<UUID, EntityOutline> SYNCED_ENTITY_OUTLINES = new HashMap<>();
     private static final Map<UUID, PendingEntityOutline> PENDING_ENTITY_OUTLINES = new HashMap<>();
-    private static final Map<Object, RenderOutlineState> RENDER_STATE_OUTLINES = new IdentityHashMap<>();
+    private static final Map<Object, RenderOutlineState> RENDER_STATE_OUTLINES = new MapMaker().weakKeys().makeMap();
 
     private static final Long2ObjectMap<OutlineStyle> LOCAL_BLOCK_ENTITY_STYLES = new Long2ObjectOpenHashMap<>();
     private static final Long2ObjectMap<OutlineStyle> SYNCED_BLOCK_ENTITY_STYLES = new Long2ObjectOpenHashMap<>();
@@ -169,12 +170,30 @@ public final class ClientOutlineManager {
             return null;
         }
 
-        EntityOutline local = LOCAL_ENTITY_OUTLINES.get(target.getUUID());
-        if (local != null) {
-            return local;
-        }
+        EntityOutline resolved = itemOutline(target);
         EntityOutline synced = SYNCED_ENTITY_OUTLINES.get(target.getUUID());
-        return synced != null ? synced : itemOutline(target);
+        if (synced != null) {
+            resolved = overlay(resolved, synced);
+        }
+        EntityOutline local = LOCAL_ENTITY_OUTLINES.get(target.getUUID());
+        return local == null ? resolved : overlay(resolved, local);
+    }
+
+    @Nullable
+    public static OutlineStyle resolveHeldStyle(LivingEntity holder, EntityOutlinePart hand, ItemStack renderedStack) {
+        if (holder.isRemoved() || holder.level() != activeWorld || renderedStack.isEmpty()) {
+            return null;
+        }
+        EntityOutline local = LOCAL_ENTITY_OUTLINES.get(holder.getUUID());
+        if (local != null && local.styles().containsKey(hand)) {
+            return local.styles().get(hand);
+        }
+        EntityOutline synced = SYNCED_ENTITY_OUTLINES.get(holder.getUUID());
+        if (synced != null && synced.styles().containsKey(hand)) {
+            return synced.styles().get(hand);
+        }
+        return ClientItemOutlineManager.resolve(renderedStack, hand == EntityOutlinePart.MAIN_HAND
+                ? ItemOutlineTarget.MAIN_HAND : ItemOutlineTarget.OFF_HAND);
     }
 
     public static void bindRenderState(Object state, Entity entity, @Nullable EntityOutline outline) {
@@ -526,6 +545,14 @@ public final class ClientOutlineManager {
             builder.offHand(offHand);
         }
         return builder.build();
+    }
+
+    private static EntityOutline overlay(@Nullable EntityOutline base, EntityOutline override) {
+        EntityOutline merged = base == null ? EntityOutline.empty() : base;
+        for (Map.Entry<EntityOutlinePart, OutlineStyle> entry : override.styles().entrySet()) {
+            merged = merged.with(entry.getKey(), entry.getValue());
+        }
+        return merged;
     }
 
     private static void requireClientThread() {

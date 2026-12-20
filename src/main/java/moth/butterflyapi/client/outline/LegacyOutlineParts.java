@@ -25,14 +25,11 @@ public final class LegacyOutlineParts {
         }
         OutlineStyle style = outline.style(part).orElse(null);
         if (style == null) {
-            return false;
+            provider.setColor(0, 0, 0, 0);
+            return true;
         }
         set(provider, entity, style);
         return true;
-    }
-
-    public static boolean includes(EntityOutline outline, EntityOutlinePart part) {
-        return outline == null || outline.style(part).isPresent();
     }
 
     public static void restoreBody(MultiBufferSource buffers, Entity entity) {
@@ -45,7 +42,7 @@ public final class LegacyOutlineParts {
         }
         OutlineStyle style = outline.style(EntityOutlinePart.BODY).orElse(null);
         if (style == null) {
-            provider.setColor(0, 0, 0, 255);
+            provider.setColor(0, 0, 0, 0);
         } else {
             set(provider, entity, style);
         }

@@ -57,14 +57,20 @@ public final class EntityOutline {
         return styles.isEmpty();
     }
 
+    private EnumMap<EntityOutlinePart, OutlineStyle> copyStyles() {
+        EnumMap<EntityOutlinePart, OutlineStyle> copy = new EnumMap<>(EntityOutlinePart.class);
+        copy.putAll(styles);
+        return copy;
+    }
+
     public EntityOutline with(EntityOutlinePart part, OutlineStyle style) {
-        EnumMap<EntityOutlinePart, OutlineStyle> copy = new EnumMap<>(styles);
+        EnumMap<EntityOutlinePart, OutlineStyle> copy = copyStyles();
         copy.put(Objects.requireNonNull(part, "part"), Objects.requireNonNull(style, "style"));
         return new EntityOutline(copy);
     }
 
     public EntityOutline without(EntityOutlinePart part) {
-        EnumMap<EntityOutlinePart, OutlineStyle> copy = new EnumMap<>(styles);
+        EnumMap<EntityOutlinePart, OutlineStyle> copy = copyStyles();
         copy.remove(Objects.requireNonNull(part, "part"));
         return copy.isEmpty() ? EMPTY : new EntityOutline(copy);
     }

@@ -8,6 +8,7 @@ import moth.butterflyapi.ButterflyApi;
 import moth.butterflyapi.block.BlockRegistration;
 import moth.butterflyapi.item.bar.ItemProgressBars;
 import moth.butterflyapi.mod.ModContext;
+import moth.butterflyapi.outline.EntityOutline;
 import moth.butterflyapi.outline.OutlineStyle;
 import moth.butterflyapi.outline.ServerOutlines;
 import moth.butterflyapi.plush.ButterflyPlushes;
@@ -121,11 +122,15 @@ public final class IntegrationTestService {
                 PLUSH_POSITIONS.put(player.getUUID(), plushPos);
             }
         }
-        ServerOutlines.set(player, OutlineStyle.builder("#F72585").thickness(3).blackBorder().build());
-        ServerOutlines.setFor(player, player, OutlineStyle.builder("#7CFF6B").thickness(4).build());
+        ServerOutlines.set(player, EntityOutline.body(
+                OutlineStyle.builder("#F72585").thickness(3).blackBorder().build()
+        ));
+        ServerOutlines.setFor(player, player, EntityOutline.body(
+                OutlineStyle.builder("#7CFF6B").thickness(4).build()
+        ));
         send(player, new IntegrationTestRunS2CPacket(player.blockPosition(), false));
         player.sendSystemMessage(Component.literal(
-                "Butterfly integration test started: inspect particles, component outlines, the test tab, the probe tooltip, plush, and 2x1x2 multiblock item."
+                "Butterfly integration test started: inspect particles, component outlines, the iron-sword probe GUI, its held 32px model, tooltip, plush, and 2x1x2 multiblock item."
         ));
         return Command.SINGLE_SUCCESS;
     }

@@ -58,7 +58,7 @@ int packedStyleBits(vec4 mask) {
 }
 
 bool customStyle(vec4 mask) {
-    return alpha(mask) == 254 && (packedStyleBits(mask) & 2048) != 0;
+    return alpha(mask) >= 254 && (packedStyleBits(mask) & 2048) != 0;
 }
 
 float outlineThickness(vec4 mask) {
@@ -132,7 +132,8 @@ vec4 outlineForGroup(sampler2D fieldSampler, ivec2 pixel, bool blocks) {
     else if (placement == 2 && inside) radius = thickness;
 
     float colorCoverage = coverageForSide(inside, radius, distanceToBoundary);
-    if (inside && placement != 1 && colorCoverage > 0.0
+    bool singlePixelInset = !blocks && placement == 2 && thickness == 1.0;
+    if (!singlePixelInset && inside && placement != 1 && colorCoverage > 0.0
             && (!blocks || preserveInsideInterior(destinationMask))
             && !hasInteriorPastOutline(fieldSampler, pixel, boundary, radius, blocks)) {
         colorCoverage = 0.0;

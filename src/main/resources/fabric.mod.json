@@ -4,7 +4,7 @@
   "version": "${version}",
   "name": "Butterfly API",
   "icon": "assets/butterfly_api/butterfly_icon.png",
-  "description": "An API built to heavily simplify the creation of my mods and make my life easier.",
+  "description": "Registration, rendering, text and particle utilities for Fabric mods.",
   "authors": [
     "Moth"
   ],

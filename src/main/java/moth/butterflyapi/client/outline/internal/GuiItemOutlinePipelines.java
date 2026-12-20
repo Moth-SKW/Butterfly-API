@@ -19,7 +19,6 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 //?}
 
-/** GUI alpha-mask pipelines used by {@link GuiItemOutlinePass}. */
 public final class GuiItemOutlinePipelines {
 //? if >=1.21.11 {
     private static final Identifier SILHOUETTE_LOCATION = Identifier.fromNamespaceAndPath(

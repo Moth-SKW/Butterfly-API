@@ -14,6 +14,10 @@ public final class ButterflyApiClient implements ClientModInitializer {
     public void onInitializeClient() {
         ButterflyApi.LOGGER.info("Initializing {} client", ButterflyApi.MOD_NAME);
         OutlineRenderBridge.initialize();
+//? if <1.21.11 {
+/*
+        moth.butterflyapi.client.item.LegacyItemModels.initialize();
+*///?}
         GuiItemOutlineRenderer.initialize();
         ClientOutlineBootstrap.initialize();
         ClientParticleBootstrap.initialize();

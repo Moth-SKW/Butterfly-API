@@ -3,6 +3,9 @@ pluginManagement {
         mavenCentral()
         gradlePluginPortal()
         maven("https://maven.fabricmc.net/")
+        maven("https://maven.neoforged.net/releases/") {
+            content { includeGroupByRegex("net\\.neoforged(\\..*)?") }
+        }
         maven("https://maven.kikugie.dev/releases") { name = "KikuGie Releases" }
         maven("https://maven.kikugie.dev/snapshots") { name = "KikuGie Snapshots" }
     }
@@ -17,6 +20,8 @@ plugins {
 stonecutter {
     create(rootProject) {
         versions("1.21.1", "1.21.11", "26.1", "26.2", "26.3")
+        branch("common")
+        branch("neoforge")
         vcsVersion = "1.21.11"
     }
 }

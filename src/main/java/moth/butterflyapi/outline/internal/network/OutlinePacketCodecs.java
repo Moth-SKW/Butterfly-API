@@ -89,9 +89,6 @@ final class OutlinePacketCodecs {
         boolean blackBorder = buffer.readBoolean();
         boolean visibleThroughWalls = buffer.readBoolean();
         boolean matchModelLayer = buffer.readBoolean();
-        // The extra controls are appended so a 1.1.x client can still read a
-        // packet from a newer server. Conversely, a newer client connected to
-        // an older server keeps the old behavior when these bytes are absent.
         boolean consistentThickness = buffer.isReadable()
                 ? buffer.readBoolean()
                 : OutlineStyle.DEFAULT_CONSISTENT_THICKNESS;

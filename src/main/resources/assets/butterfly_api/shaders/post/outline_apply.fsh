@@ -58,7 +58,7 @@ int packedStyleBits(vec4 mask) {
 }
 
 bool customStyle(vec4 mask) {
-    return alpha(mask) >= 254 && (packedStyleBits(mask) & 2048) != 0;
+    return alpha(mask) == 254 && (packedStyleBits(mask) & 2048) != 0;
 }
 
 float outlineThickness(vec4 mask) {

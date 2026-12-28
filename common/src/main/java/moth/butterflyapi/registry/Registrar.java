@@ -46,7 +46,7 @@ public final class Registrar {
 //?}
             );
         }
-        return Registry.register(registry, id, value);
+        return RegistryPlatform.register(registry, id, value);
     }
 
     public <T extends Item> T item(String path, T item) {

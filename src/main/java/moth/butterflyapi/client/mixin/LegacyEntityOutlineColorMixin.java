@@ -2,40 +2,32 @@ package moth.butterflyapi.client.mixin;
 
 //? if <1.21.11 {
 /*
-import moth.butterflyapi.client.outline.OutlineRenderBridge;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
+import moth.butterflyapi.client.outline.LegacyOutlineParts;
 import moth.butterflyapi.client.outline.internal.ClientOutlineManager;
-import moth.butterflyapi.outline.EntityOutline;
 import moth.butterflyapi.outline.EntityOutlinePart;
-import moth.butterflyapi.outline.OutlineStyle;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.OutlineBufferSource;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LevelRenderer.class)
 public abstract class LegacyEntityOutlineColorMixin {
-    @Redirect(
-            method = "renderLevel",
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/Entity;getTeamColor()I"
-            )
-    )
-    private int butterflyApi$useCustomOutlineColor(Entity entity) {
-        EntityOutline outline = ClientOutlineManager.resolveOutline(entity);
-        if (outline == null) {
-            return entity.getTeamColor();
-        }
-        OutlineStyle style = outline.style(EntityOutlinePart.BODY).orElse(null);
-        return style == null
-                ? 0xFF000000
-                : OutlineRenderBridge.encodedLegacyEntityColor(
-                        entity,
-                        style,
-                        Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
-                );
+    @ModifyExpressionValue(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Minecraft;shouldEntityAppearGlowing(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean butterflyApi$includeCustomOutlines(boolean vanilla, @Local Entity entity) {
+        return vanilla || ClientOutlineManager.resolveOutline(entity) != null;
+    }
+
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/OutlineBufferSource;setColor(IIII)V", shift = At.Shift.AFTER))
+    private void butterflyApi$useCustomOutlineColor(CallbackInfo ci, @Local Entity entity,
+                                                    @Local OutlineBufferSource provider) {
+        LegacyOutlineParts.configure(provider, entity, EntityOutlinePart.BODY);
     }
 }
 *///?}

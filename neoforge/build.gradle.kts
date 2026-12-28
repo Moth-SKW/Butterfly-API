@@ -7,7 +7,7 @@ plugins {
 
 apply(from = rootProject.file("gradle/loader.gradle.kts"))
 
-base.archivesName = "${property("mod.id")}-neoforge-scaffold"
+base.archivesName = "${property("mod.id")}-neoforge-dev"
 version = "${property("mod.version")}-dev+${sc.current.version}"
 
 abstract class NeoFormSlot : BuildService<BuildServiceParameters.None>
@@ -54,3 +54,20 @@ tasks.processResources {
 
 tasks.withType<Jar>().configureEach { enabled = false }
 tasks.check { dependsOn(tasks.classes) }
+
+if (sc.current.version == "1.21.11" && providers.gradleProperty("registrationTest").isPresent) {
+    val fixture = sourceSets.create("registrationTest") {
+        java.setSrcDirs(listOf(rootProject.file("neoforge/registrationTest/java")))
+        resources.setSrcDirs(listOf(rootProject.file("neoforge/registrationTest/resources")))
+        compileClasspath += sourceSets.main.get().output
+        runtimeClasspath += sourceSets.main.get().output
+    }
+    neoForge.addModdingDependenciesTo(fixture)
+    neoForge.mods.create("registration_test") { sourceSet(fixture) }
+    neoForge.runs.create("registrationTest") {
+        serverData()
+        sourceSet = fixture
+        gameDirectory = runsDir.dir("registrationTest")
+        programArguments.addAll("--mod", "registration_test", "--output", layout.buildDirectory.dir("registrationTest/data").get().asFile.absolutePath)
+    }
+}

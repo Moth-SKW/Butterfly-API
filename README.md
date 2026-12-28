@@ -95,17 +95,45 @@ On macOS and Linux, use `sh gradlew` instead of `.\gradlew.bat`. Replace `1.21.1
 
 ### Project layout
 
-**Fabric is the only supported loader for 1.4.2.** The NeoForge branch provides development environments only. It does not implement the API or produce release JARs.
+**Fabric is the only supported loader for 1.4.4.** NeoForge has an in-development static registration API; it does not produce release JARs.
 
 | Stonecutter branch | Source | Purpose |
 | --- | --- | --- |
 | Fabric (root) | [src](./src/) | API implementation, Fabric entrypoints, tests, mixins, shaders and assets |
 | Common | [common/src](./common/src/) | Shared code and resources compiled into each target without a separate runtime dependency |
-| NeoForge | [neoforge/src](./neoforge/src/) | Development entrypoint and loader metadata |
+| NeoForge | [neoforge/src](./neoforge/src/) | Registry-event adapter, loader entrypoint and metadata |
 
 Edit the source directories above, not the generated `versions/` directories. The branches share the [Minecraft version list](./settings.gradle.kts) and use [version-specific dependencies](./stonecutter.properties.toml). The active source version is 1.21.11.
 
 Use `.\gradlew.bat checkNeoForge` to check all five development targets, or `.\gradlew.bat :neoforge:1.21.11:check` for one target. Replace `check` in the latter command with `runClient` or `runServer` to launch a separate development environment.
+
+### NeoForge registration (development)
+
+Call `NeoForgeRegistration.register(modBus, Content::initialize)` from the consuming mod's constructor, using its **mod event bus**. The callback runs once when registry events begin. Initialize content classes inside this callback, not in the constructor or static fields of the entrypoint itself.
+
+```java
+@Mod("example_mod")
+public final class ExampleMod {
+    public ExampleMod(IEventBus modBus) {
+        NeoForgeRegistration.register(modBus, Content::initialize);
+    }
+}
+```
+
+```java
+public final class Content {
+    private static final ModContext MOD = ButterflyApi.mod("example_mod", "Example Mod");
+    public static final Item GEM = MOD.item("gem", new Item(MOD.itemSettings("gem")));
+    public static final Block TILE = MOD.blocks().create("tile", Block::new);
+    public static final SoundEvent CHIME = MOD.sound("chime");
+
+    public static void initialize() {}
+}
+```
+
+Import `moth.butterflyapi.registry.NeoForgeRegistration` for the loader hook. The content code uses the same Butterfly and Minecraft types as Fabric. Helpers return the actual objects immediately; registry lookups are valid **after the corresponding registry event**, not inside the callback. A block gets a matching block item unless registered with `blockOnly` or a builder using `noItem()`. Datapack entries such as enchantments still require data files. Item builders, creative tabs, rendering, networking and plush registration are not part of this milestone.
+
+To exercise the separate [consumer mod](./neoforge/registrationTest/) against real Minecraft 1.21.11 registries, run `.\gradlew.bat -PregistrationTest :neoforge:1.21.11:runRegistrationTest`. This headless server-data run does not start a game world or install test content in normal builds.
 
 ## License
 

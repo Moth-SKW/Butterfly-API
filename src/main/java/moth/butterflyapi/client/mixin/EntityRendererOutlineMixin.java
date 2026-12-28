@@ -26,7 +26,7 @@ public abstract class EntityRendererOutlineMixin {
             CallbackInfo ci
     ) {
         EntityOutline outline = ClientOutlineManager.resolveOutline(entity);
-        ClientOutlineManager.bindRenderState(state, entity, outline);
+        ClientOutlineManager.bindRenderState(state, entity, outline, state.outlineColor);
         OutlineStyle style = outline == null
                 ? null
                 : outline.style(EntityOutlinePart.BODY).orElse(null);
@@ -40,8 +40,6 @@ public abstract class EntityRendererOutlineMixin {
 //?}
                     .position();
             state.outlineColor = OutlineRenderBridge.encodedColor(entity, style, camera);
-        } else if (outline != null) {
-            state.outlineColor = 0;
         }
     }
 }

@@ -6,6 +6,7 @@ import moth.butterflyapi.block.multiblock.MultiblockShape;
 import moth.butterflyapi.client.outline.GuiItemOutlineRenderer;
 import moth.butterflyapi.client.outline.internal.BlockOutlineGeometryGroupsTestSupport;
 import moth.butterflyapi.client.outline.internal.ClientItemOutlineManager;
+import moth.butterflyapi.client.outline.internal.ClientOutlineManager;
 import moth.butterflyapi.client.outline.internal.GuiItemOutlinePass;
 import moth.butterflyapi.item.ItemProgressBarDefinition;
 import moth.butterflyapi.item.ItemModelDefinitions;
@@ -45,6 +46,7 @@ public final class LogicTests {
         rejectsInvalidTextRenderValues();
         composesEntityOutlineParts();
         updatesEmptyEntityOutlines();
+        preservesVanillaGlowOnUnstyledParts();
         validatesOutlineRenderingContracts();
         reusesConfigurationDefinitions();
         System.out.println("Butterfly API logic tests passed");
@@ -205,6 +207,22 @@ public final class LogicTests {
         require(outline.style(EntityOutlinePart.MAIN_HAND).orElseThrow() == hand, "hand styles should be retained");
         require(outline.without(EntityOutlinePart.MAIN_HAND).style(EntityOutlinePart.MAIN_HAND).isEmpty(), "parts should be removable");
         require(EntityOutline.attached(body).styles().size() == EntityOutlinePart.values().length, "attached outlines should include every part");
+    }
+
+    private static void preservesVanillaGlowOnUnstyledParts() {
+        Object state = new Object();
+        EntityOutline hands = EntityOutline.heldItems(OutlineStyle.DEFAULT);
+        for (int color : new int[]{0xFFFFFFFF, 0xFFFF5555, 0xFF000000, 0}) {
+            ClientOutlineManager.bindRenderState(state, null, hands, color);
+            require(ClientOutlineManager.resolveRenderPartColor(state, EntityOutlinePart.BODY, 0) == color,
+                    "hand-only outlines must preserve vanilla body glow and its removal");
+            ClientOutlineManager.bindRenderState(state, null, EntityOutline.body(OutlineStyle.DEFAULT), color);
+            require(ClientOutlineManager.resolveRenderPartColor(state, EntityOutlinePart.MAIN_HAND, 0xFEFC0001) == color,
+                    "a custom body color must not leak onto unstyled hands");
+        }
+        ClientOutlineManager.bindRenderState(state, null, null);
+        require(ClientOutlineManager.resolveRenderPartColor(state, EntityOutlinePart.BODY, 0xFF55FFFF) == 0xFF55FFFF,
+                "unbound states must use the renderer's original color");
     }
 
     private static void validatesOutlineRenderingContracts() {

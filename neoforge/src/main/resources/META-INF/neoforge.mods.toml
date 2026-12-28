@@ -5,9 +5,12 @@ license="MIT"
 [[mods]]
 modId="butterfly_api"
 version="${mod_version}"
-displayName="${mod_name} (development scaffold)"
+displayName="${mod_name} (development)"
 logoFile="assets/butterfly_api/butterfly_icon.png"
-description="Development environment only. Butterfly features are not implemented on NeoForge yet."
+description="Development build with static content registration, item builders and item progress bars. Not a release of the full Butterfly API."
+
+[[mixins]]
+config="butterfly_api.neoforge.client.mixins.json"
 
 [[dependencies.butterfly_api]]
 modId="neoforge"

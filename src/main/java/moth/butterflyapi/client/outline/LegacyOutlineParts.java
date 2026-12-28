@@ -25,7 +25,9 @@ public final class LegacyOutlineParts {
         }
         OutlineStyle style = outline.style(part).orElse(null);
         if (style == null) {
-            provider.setColor(0, 0, 0, 0);
+            int color = Minecraft.getInstance().shouldEntityAppearGlowing(entity)
+                    ? 0xFF000000 | entity.getTeamColor() : 0;
+            set(provider, color);
             return true;
         }
         set(provider, entity, style);
@@ -33,19 +35,7 @@ public final class LegacyOutlineParts {
     }
 
     public static void restoreBody(MultiBufferSource buffers, Entity entity) {
-        if (!(buffers instanceof OutlineBufferSource provider)) {
-            return;
-        }
-        EntityOutline outline = ClientOutlineManager.resolveOutline(entity);
-        if (outline == null) {
-            return;
-        }
-        OutlineStyle style = outline.style(EntityOutlinePart.BODY).orElse(null);
-        if (style == null) {
-            provider.setColor(0, 0, 0, 0);
-        } else {
-            set(provider, entity, style);
-        }
+        configure(buffers, entity, EntityOutlinePart.BODY);
     }
 
     private static void set(OutlineBufferSource provider, Entity entity, OutlineStyle style) {
@@ -54,6 +44,10 @@ public final class LegacyOutlineParts {
                 style,
                 Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
         );
+        set(provider, color);
+    }
+
+    private static void set(OutlineBufferSource provider, int color) {
         provider.setColor(
                 (color >> 16) & 0xFF,
                 (color >> 8) & 0xFF,

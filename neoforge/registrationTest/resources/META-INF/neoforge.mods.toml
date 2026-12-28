@@ -1,0 +1,15 @@
+modLoader="javafml"
+loaderVersion="[1,)"
+license="MIT"
+
+[[mods]]
+modId="registration_test"
+version="1"
+displayName="Butterfly Registration Test"
+
+[[dependencies.registration_test]]
+modId="butterfly_api"
+type="required"
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"

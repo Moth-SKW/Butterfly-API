@@ -197,10 +197,14 @@ public final class ClientOutlineManager {
     }
 
     public static void bindRenderState(Object state, Entity entity, @Nullable EntityOutline outline) {
+        bindRenderState(state, entity, outline, 0);
+    }
+
+    public static void bindRenderState(Object state, Entity entity, @Nullable EntityOutline outline, int vanillaColor) {
         if (outline == null) {
             RENDER_STATE_OUTLINES.remove(state);
         } else {
-            RENDER_STATE_OUTLINES.put(state, new RenderOutlineState(entity, outline));
+            RENDER_STATE_OUTLINES.put(state, new RenderOutlineState(entity, outline, vanillaColor));
         }
     }
 
@@ -217,7 +221,7 @@ public final class ClientOutlineManager {
         }
         OutlineStyle style = renderState.outline().style(part).orElse(null);
         if (style == null) {
-            return 0;
+            return renderState.vanillaColor();
         }
         Vec3 camera;
 //? if <1.21.11 {
@@ -570,7 +574,7 @@ public final class ClientOutlineManager {
     private record PendingEntityOutline(int entityId, EntityOutline outline, long expiresAtTick) {
     }
 
-    private record RenderOutlineState(Entity entity, EntityOutline outline) {
+    private record RenderOutlineState(Entity entity, EntityOutline outline, int vanillaColor) {
     }
 
     private record PendingBlockEntityStyle(OutlineStyle style) {

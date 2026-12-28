@@ -19,3 +19,5 @@ exportDirectory("sharedJava", sourceSets.main.get().java)
 exportDirectory("sharedResources", sourceSets.main.get().resources)
 
 tasks.jar { enabled = false }
+
+tasks.compileJava { enabled = false }

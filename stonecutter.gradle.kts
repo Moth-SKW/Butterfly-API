@@ -89,19 +89,19 @@ tasks.register("buildFabric") {
 
 tasks.register("buildAllVersions") {
     group = "build"
-    description = "Collects all release-ready versions (Fabric only while NeoForge is a scaffold)."
+    description = "Collects all release-ready versions (Fabric only while NeoForge is in development)."
     dependsOn("buildFabric")
 }
 
 tasks.register("checkNeoForge") {
     group = "verification"
-    description = "Compiles the NeoForge development scaffold for every Minecraft version."
+    description = "Compiles the NeoForge development port for every Minecraft version."
     dependsOn(targets.map { ":neoforge:${it}:check" })
 }
 
 tasks.register("checkAllVersions") {
     group = "verification"
-    description = "Runs Fabric checks and verifies the NeoForge scaffold."
+    description = "Runs Fabric checks and verifies NeoForge registration builds."
     dependsOn("checkNeoForge", targets.map { ":${it}:check" })
 }
 

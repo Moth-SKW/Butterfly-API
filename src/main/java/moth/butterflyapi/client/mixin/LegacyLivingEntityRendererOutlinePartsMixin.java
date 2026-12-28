@@ -2,11 +2,12 @@ package moth.butterflyapi.client.mixin;
 
 //? if <1.21.11 {
 /*
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import moth.butterflyapi.client.outline.LegacyOutlineParts;
 import moth.butterflyapi.client.outline.internal.ClientOutlineManager;
-import moth.butterflyapi.outline.EntityOutline;
 import moth.butterflyapi.outline.EntityOutlinePart;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -20,27 +21,15 @@ import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LegacyLivingEntityRendererOutlinePartsMixin {
-    @Inject(method = "render", at = @At("HEAD"), require = 1)
-    private void butterflyApi$startOutlinePartRender(
-            LivingEntity entity,
-            float entityYaw,
-            float tickDelta,
-            PoseStack matrices,
-            MultiBufferSource buffers,
-            int light,
-            CallbackInfo ci
-    ) {
-        EntityOutline outline = buffers instanceof OutlineBufferSource
-                ? ClientOutlineManager.resolveOutline(entity)
-                : null;
-        if (outline != null) {
-            LegacyOutlineParts.configure(buffers, entity, EntityOutlinePart.BODY);
-        }
+    @ModifyExpressionValue(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/Minecraft;shouldEntityAppearGlowing(Lnet/minecraft/world/entity/Entity;)Z"))
+    private boolean butterflyApi$includeInvisibleBody(boolean vanilla, @Local(argsOnly = true) LivingEntity entity) {
+        if (vanilla) return true;
+        var outline = ClientOutlineManager.resolveOutline(entity);
+        return outline != null && outline.styles().containsKey(EntityOutlinePart.BODY);
     }
 
     @Redirect(

@@ -1,6 +1,5 @@
 package moth.butterflyapi.client.mixin;
 
-import moth.butterflyapi.client.outline.internal.ClientOutlineManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -16,17 +15,13 @@ public abstract class MinecraftClientOutlineMixin {
             cancellable = true,
             require = 1
     )
-    private void butterflyApi$includeCustomOutlines(
+    private void butterflyApi$hideFirstPersonCamera(
             Entity entity,
             CallbackInfoReturnable<Boolean> cir
     ) {
         Minecraft client = Minecraft.getInstance();
         if (entity == client.getCameraEntity() && client.options.getCameraType().isFirstPerson()) {
             cir.setReturnValue(false);
-            return;
-        }
-        if (!cir.getReturnValueZ() && ClientOutlineManager.resolve(entity) != null) {
-            cir.setReturnValue(true);
         }
     }
 }

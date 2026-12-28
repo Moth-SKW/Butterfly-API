@@ -95,7 +95,7 @@ On macOS and Linux, use `sh gradlew` instead of `.\gradlew.bat`. Replace `1.21.1
 
 ### Project layout
 
-**Fabric is the only supported loader for 1.4.4.** NeoForge has an in-development static registration API; it does not produce release JARs.
+**Fabric is the only supported loader for 1.4.3.** NeoForge has an in-development static registration API; it does not produce release JARs.
 
 | Stonecutter branch | Source | Purpose |
 | --- | --- | --- |
